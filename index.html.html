@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 2: Database Design Concepts – Grade 12 IT</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f1a;
+    --surface: #161928;
+    --card: #1e2236;
+    --border: #2a2f4a;
+    --accent1: #f9a825;
+    --accent2: #00e5c8;
+    --accent3: #ff5f7e;
+    --accent4: #7c6fff;
+    --text: #e8eaf6;
+    --muted: #8891b8;
+    --success: #00e5a0;
+    --error: #ff5f7e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── STARFIELD ── */
+  #stars {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse at 20% 30%, #1a1040 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 70%, #0a1a2e 0%, transparent 60%);
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative; z-index: 2;
+    text-align: center;
+    padding: 60px 20px 40px;
+    background: linear-gradient(180deg, #1a0f3a 0%, transparent 100%);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .chapter-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent4), var(--accent2));
+    color: #fff;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    padding: 6px 18px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, #fff 30%, var(--accent2) 70%, var(--accent1));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.05rem;
+    color: var(--muted);
+    max-width: 560px;
+    margin: 0 auto 30px;
+    line-height: 1.7;
+  }
+
+  .outcomes-bar {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    justify-content: center; max-width: 720px; margin: 0 auto;
+  }
+
+  .outcome-pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    padding: 6px 16px;
+    font-size: 0.82rem;
+    color: var(--accent2);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .outcome-pill::before { content: "✓"; color: var(--success); font-weight: 700; }
+
+  /* ── NAV TABS ── */
+  .tabs-wrapper {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(13,15,26,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex; gap: 4px; overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs-wrapper::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--muted);
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.88rem; font-weight: 700;
+    padding: 16px 20px;
+    white-space: nowrap;
+    border-bottom: 3px solid transparent;
+    transition: all 0.25s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--accent1);
+    border-bottom-color: var(--accent1);
+  }
+
+  /* ── SECTIONS ── */
+  .section { display: none; animation: fadeUp 0.4s ease; }
+  .section.active { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .content-wrap {
+    max-width: 900px; margin: 0 auto;
+    padding: 40px 20px 80px;
+    position: relative; z-index: 2;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 4px; height: 100%;
+  }
+  .card.yellow::before { background: var(--accent1); }
+  .card.teal::before  { background: var(--accent2); }
+  .card.pink::before  { background: var(--accent3); }
+  .card.purple::before { background: var(--accent4); }
+  .card.green::before  { background: var(--success); }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem; font-weight: 700;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-icon { font-size: 1.4rem; }
+
+  .card p, .card li {
+    color: #b8c0dc;
+    line-height: 1.75;
+    font-size: 0.95rem;
+  }
+  .card ul { padding-left: 20px; }
+  .card ul li { margin-bottom: 6px; }
+
+  /* ── SECTION HEADING ── */
+  .sec-heading {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem; font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .sec-sub {
+    color: var(--muted); font-size: 0.93rem;
+    margin-bottom: 30px; line-height: 1.6;
+  }
+
+  /* ── KEY CONCEPTS GRID ── */
+  .concepts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px; margin-bottom: 30px;
+  }
+
+  .concept-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .concept-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent2);
+    box-shadow: 0 8px 30px rgba(0,229,200,0.12);
+  }
+  .concept-card .cc-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem; color: var(--accent2);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .concept-card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem; font-weight: 700;
+    margin-bottom: 8px; color: var(--text);
+  }
+  .concept-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+  /* ── TABLE STYLE ── */
+  .db-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    margin-bottom: 16px;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .db-table th {
+    background: var(--accent4);
+    color: #fff; padding: 10px 14px;
+    text-align: left; font-weight: 600;
+    font-family: 'Nunito', sans-serif;
+    letter-spacing: 0.05em;
+    font-size: 0.8rem;
+  }
+  .db-table td {
+    background: var(--surface);
+    color: var(--text);
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .db-table tr:last-child td { border-bottom: none; }
+  .db-table tr:hover td { background: var(--card); }
+  .highlight-row td { color: var(--accent3); }
+  .highlight-cell { color: var(--accent1) !important; font-weight: 600; }
+
+  /* ── ANOMALY EXPLAINER ── */
+  .anomaly-box {
+    border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .anomaly-header {
+    padding: 14px 20px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; user-select: none;
+  }
+  .anomaly-body { padding: 0 20px 20px; display: none; }
+  .anomaly-body.open { display: block; }
+  .anomaly-icon { font-size: 1.5rem; }
+  .anomaly-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; }
+  .anomaly-arrow {
+    margin-left: auto; color: var(--muted); font-size: 0.8rem;
+    transition: transform 0.3s;
+  }
+  .anomaly-header.open .anomaly-arrow { transform: rotate(180deg); }
+
+  .anomaly-box.insertion .anomaly-header { background: rgba(249,168,37,0.1); border-left: 4px solid var(--accent1); }
+  .anomaly-box.deletion  .anomaly-header { background: rgba(255,95,126,0.1); border-left: 4px solid var(--accent3); }
+  .anomaly-box.modification .anomaly-header { background: rgba(124,111,255,0.1); border-left: 4px solid var(--accent4); }
+
+  /* ── QUIZ ── */
+  .quiz-q {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px;
+    margin-bottom: 20px;
+  }
+  .quiz-q-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem; font-weight: 700;
+    margin-bottom: 16px; line-height: 1.5;
+  }
+  .quiz-options { display: flex; flex-direction: column; gap: 10px; }
+  .quiz-opt {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px;
+    cursor: pointer; font-size: 0.9rem;
+    transition: all 0.2s; text-align: left;
+    color: var(--text); font-family: 'Nunito', sans-serif;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .quiz-opt:hover { border-color: var(--accent2); background: rgba(0,229,200,0.06); }
+  .quiz-opt.correct { border-color: var(--success); background: rgba(0,229,160,0.1); color: var(--success); }
+  .quiz-opt.wrong   { border-color: var(--error);  background: rgba(255,95,126,0.1); color: var(--error); }
+  .quiz-opt:disabled { cursor: default; pointer-events: none; }
+
+  .quiz-feedback {
+    margin-top: 14px; padding: 12px 16px;
+    border-radius: 10px; font-size: 0.9rem; line-height: 1.6;
+    display: none;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: rgba(0,229,160,0.1); border: 1px solid var(--success); color: var(--success); }
+  .quiz-feedback.wrong   { background: rgba(255,95,126,0.1); border: 1px solid var(--error);  color: var(--error); }
+
+  .quiz-score-bar {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px;
+    text-align: center; margin-bottom: 30px; display: none;
+  }
+  .quiz-score-bar.show { display: block; }
+  .score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 3rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── NORMALISATION STEPPER ── */
+  .stepper { display: flex; gap: 0; margin-bottom: 28px; flex-wrap: wrap; }
+  .step-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted); padding: 10px 22px;
+    font-family: 'Nunito', sans-serif; font-size: 0.85rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .step-btn:first-child { border-radius: 10px 0 0 10px; }
+  .step-btn:last-child  { border-radius: 0 10px 10px 0; }
+  .step-btn.active { background: var(--accent4); color: #fff; border-color: var(--accent4); }
+  .step-btn:hover:not(.active) { background: var(--card); color: var(--text); }
+
+  .norm-step { display: none; }
+  .norm-step.active { display: block; animation: fadeUp 0.35s ease; }
+
+  /* ── DRAG & DROP ── */
+  .drag-zone {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    min-height: 60px; padding: 14px;
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: 12px; margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  .drag-zone.over { border-color: var(--accent2); background: rgba(0,229,200,0.05); }
+  .drag-zone .label {
+    font-size: 0.78rem; color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    width: 100%; margin-bottom: 4px;
+  }
+
+  .drag-chip {
+    background: var(--accent4);
+    color: #fff; border-radius: 20px;
+    padding: 6px 14px; font-size: 0.82rem;
+    font-family: 'DM Mono', monospace;
+    cursor: grab; user-select: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .drag-chip:active { cursor: grabbing; transform: scale(1.05); box-shadow: 0 4px 20px rgba(124,111,255,0.4); }
+
+  /* ── KEY TYPES ── */
+  .keys-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px; margin-bottom: 30px;
+  }
+  .key-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; text-align: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+  .key-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+  }
+  .key-icon { font-size: 2.2rem; margin-bottom: 10px; display: block; }
+  .key-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.95rem;
+    margin-bottom: 8px;
+  }
+  .key-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.55; }
+  .key-example {
+    margin-top: 10px; font-family: 'DM Mono', monospace;
+    font-size: 0.78rem; color: var(--accent2);
+    background: rgba(0,229,200,0.08);
+    padding: 5px 10px; border-radius: 6px;
+    display: inline-block;
+  }
+
+  /* ── PROGRESS TRACKER ── */
+  .progress-bar-wrap {
+    background: var(--surface); border-radius: 30px;
+    height: 6px; margin-bottom: 40px; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%; border-radius: 30px;
+    background: linear-gradient(90deg, var(--accent4), var(--accent2));
+    transition: width 0.5s ease;
+  }
+
+  /* ── SUMMARY TABLE ── */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 16px;
+  }
+  .summary-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px;
+  }
+  .summary-item .s-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem; color: var(--accent1);
+    letter-spacing: 0.12em; text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .summary-item .s-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem; font-weight: 700; margin-bottom: 6px;
+  }
+  .summary-item p { font-size: 0.83rem; color: var(--muted); line-height: 1.55; }
+
+  /* ── HIGHLIGHT / TIP BOXES ── */
+  .tip-box {
+    background: rgba(249,168,37,0.08);
+    border: 1px solid rgba(249,168,37,0.3);
+    border-radius: 12px; padding: 16px 20px;
+    margin: 18px 0; font-size: 0.9rem; color: #f0d070;
+    display: flex; gap: 12px; align-items: flex-start;
+    line-height: 1.65;
+  }
+  .tip-box .tip-icon { font-size: 1.3rem; flex-shrink: 0; }
+
+  .did-you-know {
+    background: rgba(0,229,200,0.07);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 12px 12px 0;
+    padding: 14px 18px; margin: 18px 0;
+    font-size: 0.88rem; color: #9ef5ea; line-height: 1.65;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-block; cursor: pointer;
+    padding: 11px 26px; border-radius: 30px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem; font-weight: 700;
+    border: none; transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent4), var(--accent2));
+    color: #fff;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(124,111,255,0.4); }
+  .btn-outline {
+    background: none; border: 2px solid var(--border);
+    color: var(--text);
+  }
+  .btn-outline:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .content-wrap { padding: 28px 14px 60px; }
+    .card { padding: 20px 18px; }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  hr.divider {
+    border: none; border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+
+  code {
+    font-family: 'DM Mono', monospace;
+    background: rgba(124,111,255,0.15);
+    color: var(--accent4);
+    padding: 2px 7px; border-radius: 5px;
+    font-size: 0.88em;
+  }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="chapter-badge">📚 Grade 12 IT · Term 1</div>
+  <h1>Chapter 2: Database Design Concepts</h1>
+  <p>Explore what makes a database <em>great</em>, discover the chaos of anomalies, and learn how normalisation keeps data clean and powerful.</p>
+  <div class="outcomes-bar">
+    <div class="outcome-pill">Characteristics of a good database</div>
+    <div class="outcome-pill">Types of anomalies</div>
+    <div class="outcome-pill">Normalisation process</div>
+    <div class="outcome-pill">Key fields (Primary, Foreign, etc.)</div>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="tabs-wrapper">
+  <button class="tab-btn active" onclick="showSection('intro')">🏠 Intro</button>
+  <button class="tab-btn" onclick="showSection('characteristics')">⭐ Good Database</button>
+  <button class="tab-btn" onclick="showSection('anomalies')">⚠️ Anomalies</button>
+  <button class="tab-btn" onclick="showSection('normalisation')">🔧 Normalisation</button>
+  <button class="tab-btn" onclick="showSection('keys')">🔑 Key Fields</button>
+  <button class="tab-btn" onclick="showSection('quiz')">🎯 Quiz</button>
+  <button class="tab-btn" onclick="showSection('summary')">📋 Summary</button>
+</div>
+
+<!-- PROGRESS -->
+<div style="max-width:900px;margin:16px auto;padding:0 20px;position:relative;z-index:2;">
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progressBar" style="width:14%"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- SECTION 1: INTRO                               -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="section active" id="sec-intro">
+  <div class="content-wrap">
+    <div class="sec-heading">Welcome to Chapter 2 🚀</div>
+    <div class="sec-sub">Before we dive in, let's recap the building blocks of any database.</div>
+
+    <div class="card yellow">
+      <div class="card-title"><span class="card-icon">🗄️</span>What is a Database?</div>
+      <p>A database is an <strong>organised collection of data</strong> stored in tables (also called relations). Each table has <strong>fields</strong> (columns/categories) and <strong>records</strong> (rows/entries).</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+      <div class="card teal">
+        <div class="card-title"><span class="card-icon">📄</span>Flat Database</div>
+        <p>All data in a <strong>single table</strong>. Simple but can lead to big problems with repeated data.</p>
+      </div>
+      <div class="card purple">
+        <div class="card-title"><span class="card-icon">🔗</span>Relational Database</div>
+        <p>Data split across <strong>multiple linked tables</strong>. More powerful, reduces repetition.</p>
+      </div>
+    </div>
+
+    <div class="card green">
+      <div class="card-title"><span class="card-icon">🎵</span>Example: Music Database</div>
+      <p style="margin-bottom:16px;">See how a relational database splits one big messy table into clean, linked tables:</p>
+      <div style="overflow-x:auto;">
+        <table class="db-table">
+          <thead><tr><th>SONG_ID</th><th>TITLE</th><th>ARTIST_ID</th><th>DURATION</th><th>ALBUM</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Blinding Lights</td><td>A01</td><td>3:20</td><td>After Hours</td></tr>
+            <tr><td>2</td><td>Starboy</td><td>A01</td><td>3:50</td><td>Starboy</td></tr>
+            <tr><td>3</td><td>Levitating</td><td>A02</td><td>3:23</td><td>Future Nostalgia</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:10px;font-size:0.85rem;">👆 Notice: <code>SONG_ID</code> uniquely identifies each song — that's a <strong>Primary Key</strong>. <code>ARTIST_ID</code> links to the artists table — that's a <strong>Foreign Key</strong>.</p>
+    </div>
+
+    <div class="did-you-know">
+      💡 <strong>Did you know?</strong> The word "relational" in relational databases comes from the mathematical concept of a <em>relation</em> — a table of data. This was invented by Edgar F. Codd at IBM in 1970!
+    </div>
+
+    <div class="tip-box">
+      <span class="tip-icon">🎯</span>
+      <span><strong>Chapter Goal:</strong> By the end of this chapter you'll know how to design a database so good that it avoids messy duplicates, prevents dangerous errors, and stays fast and reliable.</span>
+    </div>
+
+    <button class="btn btn-primary" onclick="showSection('characteristics')">Next: Characteristics of a Good Database →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- SECTION 2: CHARACTERISTICS                     -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="section" id="sec-characteristics">
+  <div class="content-wrap">
+    <div class="sec-heading">⭐ Unit 2.1: What Makes a Good Database?</div>
+    <div class="sec-sub">A well-designed database needs to satisfy six key characteristics. Click each card to explore!</div>
+
+    <div class="concepts-grid">
+      <div class="concept-card" onclick="expandConcept(this,'integrity')">
+        <div class="cc-label">Characteristic 1</div>
+        <h3>🛡️ Data Integrity</h3>
+        <p>How <strong>accurate and consistent</strong> the data is. Click to learn more ↓</p>
+      </div>
+      <div class="concept-card" onclick="expandConcept(this,'independence')">
+        <div class="cc-label">Characteristic 2</div>
+        <h3>🔓 Data Independence</h3>
+        <p>Separation between data and the application. Click to learn more ↓</p>
+      </div>
+      <div class="concept-card" onclick="expandConcept(this,'redundancy')">
+        <div class="cc-label">Characteristic 3</div>
+        <h3>🔁 Data Redundancy</h3>
+        <p>Avoid storing the exact same data in multiple places. Click to learn more ↓</p>
+      </div>
+      <div class="concept-card" onclick="expandConcept(this,'security')">
+        <div class="cc-label">Characteristic 4</div>
+        <h3>🔒 Data Security</h3>
+        <p>How well data is protected from crashes, hacks and deletion. Click to learn more ↓</p>
+      </div>
+      <div class="concept-card" onclick="expandConcept(this,'maintenance')">
+        <div class="cc-label">Characteristic 5</div>
+        <h3>🔧 Data Maintenance</h3>
+        <p>Regular tasks to fix and prevent errors. Click to learn more ↓</p>
+      </div>
+      <div class="concept-card" onclick="expandConcept(this,'multiuser')">
+        <div class="cc-label">Characteristic 6</div>
+        <h3>👥 Multi-user Access</h3>
+        <p>Multiple users can work without affecting each other. Click to learn more ↓</p>
+      </div>
+    </div>
+
+    <!-- Expanded concept panel -->
+    <div id="conceptPanel" class="card purple" style="display:none;">
+      <div id="conceptContent"></div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="sec-heading" style="font-size:1.2rem;">👤 Who Works With Databases?</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin:20px 0;">
+      <div class="card yellow">
+        <div class="card-title"><span class="card-icon">💻</span>Developer</div>
+        <p>Designs and builds the database to suit the needs of an organisation. Creates tables, forms and queries.</p>
+      </div>
+      <div class="card teal">
+        <div class="card-title"><span class="card-icon">🛠️</span>Administrator (DBA)</div>
+        <p>Manages database usage, controls access for other users, and performs maintenance to keep things running smoothly.</p>
+      </div>
+      <div class="card pink">
+        <div class="card-title"><span class="card-icon">🏫</span>End User</div>
+        <p>Uses the database in their daily work. For example, a teacher capturing learner marks or a parent viewing a report.</p>
+      </div>
+    </div>
+
+    <div class="tip-box">
+      <span class="tip-icon">🏫</span>
+      <span><strong>Real-World Example:</strong> In a school database: teachers can see all learner marks and modify them, parents can only see their own child's report (read-only), and the admin controls everything — all in one database!</span>
+    </div>
+
+    <button class="btn btn-primary" onclick="showSection('anomalies')">Next: Problems with Databases →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- SECTION 3: ANOMALIES                           -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="section" id="sec-anomalies">
+  <div class="content-wrap">
+    <div class="sec-heading">⚠️ Unit 2.2: Problems with Databases</div>
+    <div class="sec-sub">When a database is poorly planned, <strong>anomalies</strong> appear — nasty bugs that make data harder to manage and trust. Click each anomaly to see how it causes chaos!</div>
+
+    <div class="card pink" style="margin-bottom:28px;">
+      <div class="card-title"><span class="card-icon">🏫</span>The Problem Table — School AccountInfo</div>
+      <p style="margin-bottom:14px;">Here's a flat (un-normalised) school database. Spot the issues!</p>
+      <div style="overflow-x:auto;">
+        <table class="db-table">
+          <thead><tr><th>ACCOUNTNO</th><th>ACCOUNTNAME</th><th>ACCOUNTADDRESS</th><th>CHILD</th><th>BALANCE</th></tr></thead>
+          <tbody>
+            <tr class="highlight-row"><td>335684</td><td>Agatha Jones</td><td>Cape Town</td><td>Keene</td><td>R451</td></tr>
+            <tr class="highlight-row"><td>335684</td><td>Bob Jones</td><td>Cape Town</td><td>Keene</td><td>R451</td></tr>
+            <tr class="highlight-row"><td>335684</td><td>Agatha Jones</td><td>Cape Town</td><td>Joshua</td><td>R451</td></tr>
+            <tr class="highlight-row"><td>335684</td><td>Bob Jones</td><td>Cape Town</td><td>Joshua</td><td>R451</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:0.85rem;color:var(--accent3);margin-top:8px;">🔴 Can you spot 4 different problems? Keep reading to find out!</p>
+    </div>
+
+    <!-- Anomaly 1 -->
+    <div class="anomaly-box insertion">
+      <div class="anomaly-header" onclick="toggleAnomaly(this)">
+        <span class="anomaly-icon">➕</span>
+        <span class="anomaly-title">Insertion Anomaly</span>
+        <span class="anomaly-arrow">▼</span>
+      </div>
+      <div class="anomaly-body">
+        <p style="margin-bottom:10px;"><strong style="color:var(--accent1);">Definition:</strong> The database is designed so that you cannot add new data unless another piece of unavailable data is also added.</p>
+        <div class="tip-box" style="margin-top:12px;">
+          <span class="tip-icon">🏥</span>
+          <span><strong>Hospital Example:</strong> A hospital database can't store details of a new patient until they have been seen by a doctor. But what if the patient arrives and has never been seen yet? You're stuck — you can't save them!</span>
+        </div>
+        <p style="margin-top:12px;color:var(--muted);">In our school table: the school cannot keep information about learners on the <em>waiting list</em> because they don't have an account yet.</p>
+      </div>
+    </div>
+
+    <!-- Anomaly 2 -->
+    <div class="anomaly-box deletion" style="margin-top:12px;">
+      <div class="anomaly-header" onclick="toggleAnomaly(this)">
+        <span class="anomaly-icon">🗑️</span>
+        <span class="anomaly-title">Deletion Anomaly</span>
+        <span class="anomaly-arrow">▼</span>
+      </div>
+      <div class="anomaly-body">
+        <p style="margin-bottom:10px;"><strong style="color:var(--accent3);">Definition:</strong> Deleting a record of data accidentally causes the deletion of other important, required data.</p>
+        <div class="tip-box" style="background:rgba(255,95,126,0.08);border-color:rgba(255,95,126,0.3);color:#ffb3c0;margin-top:12px;">
+          <span class="tip-icon">⚠️</span>
+          <span><strong>School Example:</strong> If the Jones family closes the account for child Keene, all records for Keene <em>and Joshua</em> get deleted! You lose Joshua's data even though Joshua is still enrolled.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Anomaly 3 -->
+    <div class="anomaly-box modification" style="margin-top:12px;margin-bottom:28px;">
+      <div class="anomaly-header" onclick="toggleAnomaly(this)">
+        <span class="anomaly-icon">✏️</span>
+        <span class="anomaly-title">Modification (Update) Anomaly</span>
+        <span class="anomaly-arrow">▼</span>
+      </div>
+      <div class="anomaly-body">
+        <p style="margin-bottom:10px;"><strong style="color:var(--accent4);">Definition:</strong> When data needs updating, you might have to change it in many places — and if you miss one, your data becomes inconsistent.</p>
+        <div class="tip-box" style="background:rgba(124,111,255,0.08);border-color:rgba(124,111,255,0.3);color:#c0b8ff;margin-top:12px;">
+          <span class="tip-icon">🏠</span>
+          <span><strong>Address Change Example:</strong> If the Jones family moves from Cape Town to Johannesburg, you need to update FOUR rows. If you miss even one, the data is now contradictory!</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card green">
+      <div class="card-title"><span class="card-icon">🔁</span>Don't Forget: Data Redundancy</div>
+      <p>All these anomalies are caused by <strong>data redundancy</strong> — storing the exact same data in multiple places. Notice how "Cape Town", "R451" and "Agatha Jones" appear FOUR times each. This wastes space and causes chaos!</p>
+    </div>
+
+    <div class="did-you-know">
+      💡 <strong>Key Insight:</strong> Anomalies = problems that happen when data is <em>redundant</em> (repeated). The solution? <strong>Normalisation!</strong> (Coming up next →)
+    </div>
+
+    <button class="btn btn-primary" onclick="showSection('normalisation')">Next: How to Fix It — Normalisation →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- SECTION 4: NORMALISATION                       -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="section" id="sec-normalisation">
+  <div class="content-wrap">
+    <div class="sec-heading">🔧 Unit 2.3: Normalisation</div>
+    <div class="sec-sub">Normalisation is the process of organising data to eliminate redundancy and anomalies. Think of it as tidying your room — giving everything its own proper place!</div>
+
+    <div class="card teal">
+      <div class="card-title"><span class="card-icon">🎯</span>Goals of Normalisation (Edgar F. Codd)</div>
+      <ul style="margin-top:8px;">
+        <li>Remove all <strong>redundant (repeated) data</strong> from the database</li>
+        <li>Eliminate undesirable insertion, update and deletion dependencies</li>
+        <li>Reduce the need to restructure the database when new fields are added</li>
+        <li>Make relationships between tables <strong>more useful and understandable</strong></li>
+      </ul>
+    </div>
+
+    <div class="tip-box">
+      <span class="tip-icon">👨‍🔬</span>
+      <span><strong>Who invented this?</strong> Edgar F. Codd, a British computer scientist working at IBM, invented the relational model and normalisation in 1970. He's a legend in the database world!</span>
+    </div>
+
+    <hr class="divider">
+    <div style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:16px;">The Normal Forms — Step by Step</div>
+
+    <div class="stepper">
+      <button class="step-btn active" onclick="showNormStep(0, this)">Starting Table</button>
+      <button class="step-btn" onclick="showNormStep(1, this)">1NF — First Normal Form</button>
+      <button class="step-btn" onclick="showNormStep(2, this)">2NF — Second Normal Form</button>
+      <button class="step-btn" onclick="showNormStep(3, this)">3NF — Third Normal Form</button>
+    </div>
+
+    <!-- Step 0: Raw table -->
+    <div class="norm-step active" id="norm-0">
+      <div class="card pink">
+        <div class="card-title"><span class="card-icon">😱</span>Problem: Un-normalised Table</div>
+        <div style="overflow-x:auto;">
+          <table class="db-table">
+            <thead><tr><th>ACCOUNTNO</th><th>NAME</th><th>SUBJECTS</th></tr></thead>
+            <tbody>
+              <tr><td>542</td><td>Tafadzwa</td><td class="highlight-cell">Eng, Maths</td></tr>
+              <tr><td>543</td><td>Sipho</td><td class="highlight-cell">Science, ICT</td></tr>
+              <tr><td>544</td><td>Gift</td><td class="highlight-cell">ICT, Maths</td></tr>
+              <tr><td>545</td><td>Naledi</td><td class="highlight-cell">English, Science</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:12px;color:var(--accent3);">🔴 The SUBJECTS column has <strong>multiple values</strong> per cell — this breaks the rules!</p>
+      </div>
+    </div>
+
+    <!-- Step 1: 1NF -->
+    <div class="norm-step" id="norm-1">
+      <div class="card yellow">
+        <div class="card-title"><span class="card-icon">1️⃣</span>First Normal Form (1NF) — Rules</div>
+        <ul style="margin-top:8px;margin-bottom:16px;">
+          <li>Each column must contain a <strong>single (atomic) value</strong> — no multiple values in one cell</li>
+          <li>Values in a column must be of the <strong>same type</strong></li>
+          <li>All column names must be <strong>unique</strong></li>
+          <li>No <strong>repeating groups</strong> of columns</li>
+        </ul>
+        <p style="margin-bottom:12px;font-weight:700;color:var(--accent1);">✅ After applying 1NF:</p>
+        <div style="overflow-x:auto;">
+          <table class="db-table">
+            <thead><tr><th>ACCOUNTNO</th><th>NAME</th><th>SUBJECT</th></tr></thead>
+            <tbody>
+              <tr><td>542</td><td>Tafadzwa</td><td style="color:var(--success)">English</td></tr>
+              <tr><td>542</td><td>Tafadzwa</td><td style="color:var(--success)">Maths</td></tr>
+              <tr><td>543</td><td>Sipho</td><td style="color:var(--success)">Science</td></tr>
+              <tr><td>543</td><td>Sipho</td><td style="color:var(--success)">ICT</td></tr>
+              <tr><td>544</td><td>Gift</td><td style="color:var(--success)">ICT</td></tr>
+              <tr><td>545</td><td>Naledi</td><td style="color:var(--success)">English</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:10px;color:var(--success);">✅ Each cell now has only ONE value. The table is in 1NF!</p>
+      </div>
+    </div>
+
+    <!-- Step 2: 2NF -->
+    <div class="norm-step" id="norm-2">
+      <div class="card teal">
+        <div class="card-title"><span class="card-icon">2️⃣</span>Second Normal Form (2NF) — No Partial Dependency</div>
+        <p style="margin-bottom:14px;">A table is in 2NF when:</p>
+        <ul style="margin-bottom:14px;">
+          <li>It's already in <strong>1NF</strong></li>
+          <li>There is <strong>no partial dependency</strong> — every non-key column must depend on the <em>entire</em> primary key, not just part of it</li>
+        </ul>
+        <div class="did-you-know" style="margin:14px 0;">
+          Partial dependency: when an attribute depends on only <em>part</em> of a composite primary key.<br><br>
+          Example: If a table has composite key <code>student_id + subject_id</code>, the teacher's name only depends on <code>subject_id</code>, not <code>student_id</code>. So it should move to a separate Subjects table!
+        </div>
+        <p style="color:var(--success);">✅ Split the table so each non-key field depends on the FULL primary key.</p>
+      </div>
+    </div>
+
+    <!-- Step 3: 3NF -->
+    <div class="norm-step" id="norm-3">
+      <div class="card purple">
+        <div class="card-title"><span class="card-icon">3️⃣</span>Third Normal Form (3NF) — No Transitive Dependency</div>
+        <p style="margin-bottom:14px;">A table is in 3NF when:</p>
+        <ul style="margin-bottom:14px;">
+          <li>It's already in <strong>2NF</strong></li>
+          <li>There is <strong>no transitive dependency</strong> — non-key fields should not depend on other non-key fields</li>
+        </ul>
+        <div class="did-you-know" style="margin:14px 0;">
+          <strong>Transitive Dependency:</strong> When Field A → Field B → Field C (A indirectly determines C via B).<br><br>
+          Example: <code>student_id</code> → <code>zip_code</code> → <code>city</code>. The city shouldn't be in the student table — move it to a locations table!
+        </div>
+        <p style="color:var(--success);">✅ A table in 3NF has no redundancy and is fully normalised for most practical purposes!</p>
+      </div>
+      <div class="card green" style="margin-top:16px;">
+        <div class="card-title"><span class="card-icon">🎉</span>In Practice: Normalisation Requirements</div>
+        <ul>
+          <li>Each table must have a <strong>primary key</strong></li>
+          <li>Each record must have <strong>single-valued (atomic) attributes</strong></li>
+          <li>There should be <strong>no repeating groups</strong> of information</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="margin-top:24px;">
+      <button class="btn btn-primary" onclick="showSection('keys')">Next: Key Fields →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- SECTION 5: KEY FIELDS                          -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="section" id="sec-keys">
+  <div class="content-wrap">
+    <div class="sec-heading">🔑 Key Fields in a Database</div>
+    <div class="sec-sub">Keys are used to <strong>uniquely identify records</strong> and establish relationships between tables. There are four types — master them!</div>
+
+    <div class="keys-grid">
+      <div class="key-card" style="border-top:3px solid var(--accent1);">
+        <span class="key-icon">🥇</span>
+        <div class="key-name" style="color:var(--accent1);">Primary Key</div>
+        <div class="key-desc">A field that <strong>uniquely identifies</strong> each record in a table. No duplicates allowed. Every table must have one!</div>
+        <div class="key-example">song_id = 1, 2, 3...</div>
+      </div>
+      <div class="key-card" style="border-top:3px solid var(--accent2);">
+        <span class="key-icon">🔄</span>
+        <div class="key-name" style="color:var(--accent2);">Alternate Key</div>
+        <div class="key-desc">A field with unique values that <strong>could</strong> be the primary key, but isn't. A backup option.</div>
+        <div class="key-example">email (unique, but not PK)</div>
+      </div>
+      <div class="key-card" style="border-top:3px solid var(--accent3);">
+        <span class="key-icon">🔗</span>
+        <div class="key-name" style="color:var(--accent3);">Foreign Key</div>
+        <div class="key-desc">A field that contains the <strong>primary key of another table</strong> — this is how tables are linked together!</div>
+        <div class="key-example">artist_id (links to Artists table)</div>
+      </div>
+      <div class="key-card" style="border-top:3px solid var(--accent4);">
+        <span class="key-icon">🧩</span>
+        <div class="key-name" style="color:var(--accent4);">Composite Key</div>
+        <div class="key-desc">A combination of <strong>two or more fields</strong> that together uniquely identify a record.</div>
+        <div class="key-example">song_id + artist_id</div>
+      </div>
+    </div>
+
+    <div class="card yellow">
+      <div class="card-title"><span class="card-icon">🎵</span>See the Keys in Action</div>
+      <div style="overflow-x:auto;margin-bottom:18px;">
+        <table class="db-table">
+          <thead><tr><th>SONG_ID 🥇</th><th>TITLE</th><th>ARTIST_ID 🔗</th><th>TYPE</th><th>YEAR</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--accent1)">1</td><td>Twinkle Twinkle</td><td style="color:var(--accent3)">A01</td><td>Lullaby</td><td>1893</td></tr>
+            <tr><td style="color:var(--accent1)">2</td><td>Humpty Dumpty</td><td style="color:var(--accent3)">A02</td><td>Nursery Rhyme</td><td>1872</td></tr>
+            <tr><td style="color:var(--accent1)">3</td><td>Snowflake</td><td style="color:var(--accent3)">A03</td><td>Lullaby</td><td>1978</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="db-table">
+          <thead><tr><th>ARTIST_ID 🥇</th><th>ARTIST_NAME</th><th>COUNTRY</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--accent1)">A01</td><td>Mary</td><td>England</td></tr>
+            <tr><td style="color:var(--accent1)">A02</td><td>Percy</td><td>Scotland</td></tr>
+            <tr><td style="color:var(--accent1)">A03</td><td>King</td><td>USA</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:12px;font-size:0.87rem;">
+        🥇 <span style="color:var(--accent1)">SONG_ID</span> & <span style="color:var(--accent1)">ARTIST_ID</span> are <strong>Primary Keys</strong> in their own tables<br>
+        🔗 <span style="color:var(--accent3)">ARTIST_ID</span> in the Songs table is a <strong>Foreign Key</strong> linking to the Artists table
+      </p>
+    </div>
+
+    <div class="tip-box">
+      <span class="tip-icon">🧠</span>
+      <span><strong>Memory Trick:</strong> Think of a Primary Key like your ID number — it's yours alone. A Foreign Key is like referencing someone else's ID number in a document to say "this person is connected to that record."</span>
+    </div>
+
+    <button class="btn btn-primary" onclick="showSection('quiz')">Ready? Take the Quiz! 🎯</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- SECTION 6: QUIZ                                -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="section" id="sec-quiz">
+  <div class="content-wrap">
+    <div class="sec-heading">🎯 Test Your Knowledge</div>
+    <div class="sec-sub">Answer all 7 questions to see your score. Choose wisely!</div>
+
+    <div class="quiz-score-bar" id="scoreBar">
+      <div class="score-num" id="scoreNum">0/7</div>
+      <p style="color:var(--muted);margin-top:8px;" id="scoreMsg">Complete the quiz to see your result!</p>
+    </div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" data-correct="b">
+      <div class="quiz-q-text">1. What does <strong>data redundancy</strong> refer to?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" onclick="answerQ(this,'a','b')">A) Data that is inaccurate or out-of-date</button>
+        <button class="quiz-opt" onclick="answerQ(this,'b','b')">B) Storing the exact same data in multiple places</button>
+        <button class="quiz-opt" onclick="answerQ(this,'c','b')">C) Data that has not been backed up</button>
+        <button class="quiz-opt" onclick="answerQ(this,'d','b')">D) Data that is encrypted and secured</button>
+      </div>
+      <div class="quiz-feedback" id="fb1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" data-correct="c">
+      <div class="quiz-q-text">2. Which anomaly occurs when deleting one record accidentally removes other needed data?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" onclick="answerQ(this,'a','c')">A) Insertion Anomaly</button>
+        <button class="quiz-opt" onclick="answerQ(this,'b','c')">B) Modification Anomaly</button>
+        <button class="quiz-opt" onclick="answerQ(this,'c','c')">C) Deletion Anomaly</button>
+        <button class="quiz-opt" onclick="answerQ(this,'d','c')">D) Redundancy Anomaly</button>
+      </div>
+      <div class="quiz-feedback" id="fb2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" data-correct="a">
+      <div class="quiz-q-text">3. What is the main purpose of <strong>normalisation</strong>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" onclick="answerQ(this,'a','a')">A) To eliminate data redundancy and anomalies by organising data efficiently</button>
+        <button class="quiz-opt" onclick="answerQ(this,'b','a')">B) To make the database bigger and store more data</button>
+        <button class="quiz-opt" onclick="answerQ(this,'c','a')">C) To encrypt all sensitive information</button>
+        <button class="quiz-opt" onclick="answerQ(this,'d','a')">D) To give different users different passwords</button>
+      </div>
+      <div class="quiz-feedback" id="fb3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" data-correct="d">
+      <div class="quiz-q-text">4. A field that contains the primary key value from <em>another table</em> is called a …</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" onclick="answerQ(this,'a','d')">A) Primary key</button>
+        <button class="quiz-opt" onclick="answerQ(this,'b','d')">B) Composite key</button>
+        <button class="quiz-opt" onclick="answerQ(this,'c','d')">C) Alternate key</button>
+        <button class="quiz-opt" onclick="answerQ(this,'d','d')">D) Foreign key</button>
+      </div>
+      <div class="quiz-feedback" id="fb4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" data-correct="b">
+      <div class="quiz-q-text">5. For a table to be in <strong>First Normal Form (1NF)</strong>, each column must …</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" onclick="answerQ(this,'a','b')">A) Contain at least five values per cell</button>
+        <button class="quiz-opt" onclick="answerQ(this,'b','b')">B) Contain only a single (atomic) value per cell</button>
+        <button class="quiz-opt" onclick="answerQ(this,'c','b')">C) Be linked to another table</button>
+        <button class="quiz-opt" onclick="answerQ(this,'d','b')">D) Not have a primary key</button>
+      </div>
+      <div class="quiz-feedback" id="fb5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" data-correct="c">
+      <div class="quiz-q-text">6. <strong>Data integrity</strong> refers to …</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" onclick="answerQ(this,'a','c')">A) How well data is protected from hackers</button>
+        <button class="quiz-opt" onclick="answerQ(this,'b','c')">B) How many users can access the database at once</button>
+        <button class="quiz-opt" onclick="answerQ(this,'c','c')">C) How accurate and consistent the data in a database is</button>
+        <button class="quiz-opt" onclick="answerQ(this,'d','c')">D) The separation between data and the application</button>
+      </div>
+      <div class="quiz-feedback" id="fb6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" data-correct="a">
+      <div class="quiz-q-text">7. A <strong>composite key</strong> is …</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" onclick="answerQ(this,'a','a')">A) A combination of two or more fields that together uniquely identify a record</button>
+        <button class="quiz-opt" onclick="answerQ(this,'b','a')">B) A field that could be a primary key but isn't</button>
+        <button class="quiz-opt" onclick="answerQ(this,'c','a')">C) A key from another table used to link data</button>
+        <button class="quiz-opt" onclick="answerQ(this,'d','a')">D) The same as a primary key</button>
+      </div>
+      <div class="quiz-feedback" id="fb7"></div>
+    </div>
+
+    <button class="btn btn-outline" onclick="resetQuiz()" style="margin-top:8px;">🔄 Reset Quiz</button>
+    <button class="btn btn-primary" onclick="showSection('summary')" style="margin-top:8px;margin-left:10px;">View Summary →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- SECTION 7: SUMMARY                             -->
+<!-- ══════════════════════════════════════════════ -->
+<div class="section" id="sec-summary">
+  <div class="content-wrap">
+    <div class="sec-heading">📋 Chapter 2 Summary</div>
+    <div class="sec-sub">Everything you need to know for your test — at a glance!</div>
+
+    <div class="summary-grid" style="margin-bottom:28px;">
+      <div class="summary-item">
+        <div class="s-label">Characteristic 1</div>
+        <div class="s-value">🛡️ Data Integrity</div>
+        <p>Accuracy and consistency of data in the database.</p>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">Characteristic 2</div>
+        <div class="s-value">🔓 Data Independence</div>
+        <p>Separation between data and the application using it.</p>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">Characteristic 3</div>
+        <div class="s-value">🔁 Data Redundancy</div>
+        <p>Avoid storing the same data in multiple places.</p>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">Characteristic 4</div>
+        <div class="s-value">🔒 Data Security</div>
+        <p>Protecting data from crashes, hacks and accidental deletion.</p>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">Characteristic 5</div>
+        <div class="s-value">🔧 Data Maintenance</div>
+        <p>Regular tasks to fix and prevent errors in the database.</p>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">Characteristic 6</div>
+        <div class="s-value">👥 Multi-user Access</div>
+        <p>Multiple users can access without affecting each other.</p>
+      </div>
+    </div>
+
+    <div class="card pink" style="margin-bottom:20px;">
+      <div class="card-title"><span class="card-icon">⚠️</span>The 3 Anomaly Types</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:10px;">
+        <div style="background:rgba(249,168,37,0.1);border:1px solid rgba(249,168,37,0.3);border-radius:10px;padding:14px;">
+          <div style="font-weight:700;color:var(--accent1);margin-bottom:6px;">➕ Insertion</div>
+          <div style="font-size:0.83rem;color:var(--muted);">Can't add new data without adding other unavailable data first.</div>
+        </div>
+        <div style="background:rgba(255,95,126,0.1);border:1px solid rgba(255,95,126,0.3);border-radius:10px;padding:14px;">
+          <div style="font-weight:700;color:var(--accent3);margin-bottom:6px;">🗑️ Deletion</div>
+          <div style="font-size:0.83rem;color:var(--muted);">Deleting one record accidentally removes other needed data.</div>
+        </div>
+        <div style="background:rgba(124,111,255,0.1);border:1px solid rgba(124,111,255,0.3);border-radius:10px;padding:14px;">
+          <div style="font-weight:700;color:var(--accent4);margin-bottom:6px;">✏️ Modification</div>
+          <div style="font-size:0.83rem;color:var(--muted);">Updating data requires changing many records — easy to miss one.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card teal" style="margin-bottom:20px;">
+      <div class="card-title"><span class="card-icon">🔧</span>Normalisation Normal Forms</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
+        <div style="display:flex;gap:14px;align-items:flex-start;">
+          <span style="background:var(--accent1);color:#000;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">1</span>
+          <div><strong style="color:var(--accent1);">1NF</strong> — Each column has a single atomic value. No repeating groups.</div>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start;">
+          <span style="background:var(--accent2);color:#000;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">2</span>
+          <div><strong style="color:var(--accent2);">2NF</strong> — In 1NF + no partial dependency on a composite key.</div>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start;">
+          <span style="background:var(--accent4);color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">3</span>
+          <div><strong style="color:var(--accent4);">3NF</strong> — In 2NF + no transitive dependency between non-key fields.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card purple">
+      <div class="card-title"><span class="card-icon">🔑</span>The 4 Key Types</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;font-size:0.9rem;">
+        <div>🥇 <strong style="color:var(--accent1);">Primary Key</strong> — Uniquely identifies each record. No duplicates.</div>
+        <div>🔄 <strong style="color:var(--accent2);">Alternate Key</strong> — Could be the primary key but isn't. Still unique.</div>
+        <div>🔗 <strong style="color:var(--accent3);">Foreign Key</strong> — A primary key from another table. Creates relationships.</div>
+        <div>🧩 <strong style="color:var(--accent4);">Composite Key</strong> — Two or more fields combined that uniquely identify a record.</div>
+      </div>
+    </div>
+
+    <div style="margin-top:30px;text-align:center;">
+      <div style="font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;margin-bottom:10px;">🎉 Chapter 2 Complete!</div>
+      <p style="color:var(--muted);margin-bottom:20px;">You've covered all three units of Chapter 2: Database Design Concepts.<br>Good luck with your assessments!</p>
+      <button class="btn btn-primary" onclick="showSection('quiz')">Retry the Quiz 🎯</button>
+      <button class="btn btn-outline" onclick="showSection('intro')" style="margin-left:10px;">Start Over 🏠</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── SECTION NAVIGATION ──
+const sections = ['intro','characteristics','anomalies','normalisation','keys','quiz','summary'];
+const progressValues = [14, 28, 43, 57, 71, 85, 100];
+let quizAnswers = {};
+let quizTotal = 0;
+
+function showSection(id) {
+  sections.forEach((s, i) => {
+    document.getElementById('sec-'+s).classList.toggle('active', s === id);
+    document.querySelectorAll('.tab-btn')[i].classList.toggle('active', s === id);
+  });
+  document.getElementById('progressBar').style.width = progressValues[sections.indexOf(id)] + '%';
+  window.scrollTo({top: 0, behavior:'smooth'});
+}
+
+// ── CONCEPT CARDS ──
+const conceptData = {
+  integrity: {
+    icon: '🛡️', title: 'Data Integrity',
+    body: 'Data integrity refers to how <strong>accurate and consistent</strong> the data in a database is. A database with lots of missing or incorrect information is said to have <strong>low data integrity</strong>.<br><br>Example: If a learner\'s mark is recorded as "150%" — that\'s an integrity problem!'
+  },
+  independence: {
+    icon: '🔓', title: 'Data Independence',
+    body: 'Data independence refers to the <strong>separation between data and the application</strong> using it. This allows you to update data (e.g., fix a spelling mistake) without having to recompile the entire application.<br><br>Think of it like this: changing the ingredients in a recipe doesn\'t mean you have to rewrite the entire cookbook!'
+  },
+  redundancy: {
+    icon: '🔁', title: 'Data Redundancy',
+    body: 'Data redundancy refers to storing the <strong>exact same data in multiple places</strong>. This increases the size of your database, creates integrity problems, decreases efficiency, and leads to anomalies.<br><br>Good databases minimise redundancy by splitting data into related tables.'
+  },
+  security: {
+    icon: '🔒', title: 'Data Security',
+    body: 'Data security refers to how well data is <strong>protected from crashes, hacks and accidental deletion</strong>. Methods include passwords, encryption, access control (user rights), and backups.<br><br>Example: Only the school principal can delete student records, while teachers can only view or edit marks.'
+  },
+  maintenance: {
+    icon: '🔧', title: 'Data Maintenance',
+    body: 'Data maintenance refers to <strong>regular tasks (daily, monthly or hourly)</strong> that are run to fix errors within a database and prevent anomalies from occurring. It also detects potential errors before they become big problems.<br><br>Think of it like servicing your car — regular check-ups prevent breakdowns!'
+  },
+  multiuser: {
+    icon: '👥', title: 'Multi-user Access & Views',
+    body: 'A good database allows <strong>multiple users to access it simultaneously</strong> without affecting each other. It also provides <strong>different views</strong> depending on the user\'s role.<br><br>Example: In a school database — teachers see all marks (with edit rights), parents see only their child\'s results (read-only), and the DBA sees everything including system logs.'
+  }
+};
+
+function expandConcept(el, key) {
+  const data = conceptData[key];
+  const panel = document.getElementById('conceptPanel');
+  const content = document.getElementById('conceptContent');
+  content.innerHTML = `<div class="card-title"><span class="card-icon">${data.icon}</span>${data.title}</div><p style="color:#b8c0dc;line-height:1.75;">${data.body}</p>`;
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ── ANOMALY TOGGLE ──
+function toggleAnomaly(header) {
+  const body = header.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  document.querySelectorAll('.anomaly-body').forEach(b => b.classList.remove('open'));
+  document.querySelectorAll('.anomaly-header').forEach(h => h.classList.remove('open'));
+  if (!isOpen) { body.classList.add('open'); header.classList.add('open'); }
+}
+
+// ── NORMALISATION STEPPER ──
+function showNormStep(idx, btn) {
+  document.querySelectorAll('.norm-step').forEach((s,i) => s.classList.toggle('active', i===idx));
+  document.querySelectorAll('.step-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+}
+
+// ── QUIZ ──
+const feedbacks = {
+  1: { correct: '✅ Correct! Data redundancy = same data stored in multiple places. It causes anomalies and wastes space.', wrong: '❌ Incorrect. Data redundancy means storing the exact same data at multiple locations in the database.' },
+  2: { correct: '✅ Correct! A deletion anomaly removes important data when another record is deleted.', wrong: '❌ Incorrect. A deletion anomaly occurs when deleting one record accidentally removes other needed data.' },
+  3: { correct: '✅ Correct! Normalisation eliminates redundancy and organises data so anomalies cannot occur.', wrong: '❌ Incorrect. Normalisation is specifically about eliminating redundancy and anomalies through organised data structure.' },
+  4: { correct: '✅ Correct! A foreign key holds a primary key value from a different table to create a relationship.', wrong: '❌ Incorrect. A Foreign Key is a field that contains the primary key of another table — this is how tables are linked.' },
+  5: { correct: '✅ Correct! 1NF requires that each column holds a single atomic value — no lists or multiple values in one cell.', wrong: '❌ Incorrect. For 1NF, each column must contain only ONE single atomic value — no multiple values in a cell.' },
+  6: { correct: '✅ Correct! Data integrity = how accurate and consistent the data is.', wrong: '❌ Incorrect. Data integrity refers to how accurate and consistent the data in the database is.' },
+  7: { correct: '✅ Correct! A composite key is two or more fields combined to uniquely identify a record.', wrong: '❌ Incorrect. A composite key is a combination of two or more fields that together uniquely identify a record.' }
+};
+
+let qAnswered = {};
+
+function answerQ(btn, chosen, correct) {
+  const qDiv = btn.closest('.quiz-q');
+  const qIndex = Array.from(document.querySelectorAll('.quiz-q')).indexOf(qDiv) + 1;
+  if (qAnswered[qIndex]) return;
+  qAnswered[qIndex] = true;
+
+  const opts = qDiv.querySelectorAll('.quiz-opt');
+  opts.forEach(o => o.disabled = true);
+
+  const isRight = chosen === correct;
+  btn.classList.add(isRight ? 'correct' : 'wrong');
+  // Show correct if wrong
+  if (!isRight) {
+    opts.forEach(o => {
+      if (o.getAttribute('onclick').includes(`'${correct}'`)) o.classList.add('correct');
+    });
+  }
+
+  const fb = document.getElementById('fb' + qIndex);
+  fb.textContent = feedbacks[qIndex][isRight ? 'correct' : 'wrong'];
+  fb.className = 'quiz-feedback show ' + (isRight ? 'correct' : 'wrong');
+
+  if (isRight) quizTotal++;
+  updateScore();
+}
+
+function updateScore() {
+  const answered = Object.keys(qAnswered).length;
+  if (answered === 7) {
+    const bar = document.getElementById('scoreBar');
+    bar.classList.add('show');
+    document.getElementById('scoreNum').textContent = quizTotal + '/7';
+    const pct = Math.round((quizTotal/7)*100);
+    let msg = pct >= 80 ? '🎉 Outstanding! You\'ve mastered Chapter 2!' :
+              pct >= 60 ? '👍 Good effort! Review the sections you missed.' :
+              '📖 Keep studying! Go back and review the lesson sections.';
+    document.getElementById('scoreMsg').textContent = msg;
+    bar.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  }
+}
+
+function resetQuiz() {
+  qAnswered = {}; quizTotal = 0;
+  document.querySelectorAll('.quiz-opt').forEach(o => {
+    o.classList.remove('correct','wrong'); o.disabled = false;
+  });
+  document.querySelectorAll('.quiz-feedback').forEach(f => { f.className='quiz-feedback'; f.textContent=''; });
+  document.getElementById('scoreBar').classList.remove('show');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── STAR BACKGROUND ──
+(function(){
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
+  document.getElementById('stars').appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  function resize(){ canvas.width=window.innerWidth; canvas.height=Math.max(document.body.scrollHeight,window.innerHeight); }
+  resize(); window.addEventListener('resize', resize);
+  const stars = Array.from({length:120}, ()=>({
+    x: Math.random()*100, y: Math.random()*100,
+    r: Math.random()*1.5+0.3, a: Math.random()
+  }));
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    stars.forEach(s=>{
+      ctx.beginPath();
+      ctx.arc(s.x/100*canvas.width, s.y/100*canvas.height, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(255,255,255,${s.a*0.6})`;
+      ctx.fill();
+    });
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
